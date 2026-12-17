@@ -1,23 +1,19 @@
 CFLAGS = -std=c11 -Wall -Wextra -Wpedantic -O2
-COMMON = src/bits.c src/gpio.c
+COMMON = src/bits.c src/gpio.c src/ring_buffer.c src/debounce.c
+HEADERS = $(wildcard include/*.h)
+EXAMPLES = build/bits build/gpio build/uart_sim build/controller
+TESTS = build/test build/test_extended
 .PHONY: all run test clean
-all: build/bits build/gpio build/test
-
+all: $(EXAMPLES) $(TESTS)
 build:
 	mkdir -p build
-
-build/%: examples/%.c $(COMMON) include/lab.h | build
+build/%: examples/%.c $(COMMON) $(HEADERS) | build
 	$(CC) $(CFLAGS) -Iinclude $< $(COMMON) -o $@
-
-build/test: tests/test.c $(COMMON) include/lab.h | build
+$(TESTS): build/%: tests/%.c $(COMMON) $(HEADERS) | build
 	$(CC) $(CFLAGS) -Iinclude $< $(COMMON) -o $@
-
-run: build/bits build/gpio
-	./build/bits
-	./build/gpio
-
-test: build/test
-	./build/test
-
+run: $(EXAMPLES)
+	@set -e; for program in $(EXAMPLES); do ./$$program; done
+test: $(TESTS)
+	@set -e; for program in $(TESTS); do ./$$program; done
 clean:
 	rm -rf build
